@@ -8,12 +8,15 @@ import { TasanStack } from "./tasan-stack.js";
 
 const certificateArn =
   "arn:aws:acm:us-east-1:412381763181:certificate/1b29d847-154d-4114-b3bc-bf7814d7b24e";
+const dnssecKeyArn =
+  "arn:aws:kms:us-east-1:412381763181:key/afcced3a-6c66-4a63-a99e-2d653c0def45";
 
 function createTasanStack(app = new App()) {
   return new TasanStack(app, "TasanStack", {
     env: { account: "412381763181", region: "eu-central-1" },
     crossRegionReferences: true,
     certificateArn,
+    dnssecKeyArn,
   });
 }
 
@@ -94,6 +97,46 @@ await test("app distribution only accepts TLS 1.3", () => {
       }),
     },
   );
+});
+
+await test("the apex HTTPS record aliases the HTTP/3 CloudFront distribution", () => {
+  const template = Template.fromStack(createTasanStack());
+  const distributionID = template.getResourceId(
+    "AWS::CloudFront::Distribution",
+    {
+      Properties: {
+        DistributionConfig: {
+          Aliases: ["tasan.app"],
+          HttpVersion: "http2and3",
+        },
+      },
+    },
+  );
+  const zoneID = template.getResourceId("AWS::Route53::HostedZone");
+
+  template.hasResourceProperties("AWS::Route53::RecordSet", {
+    Name: "tasan.app.",
+    Type: "HTTPS",
+    HostedZoneId: { Ref: zoneID },
+    AliasTarget: { DNSName: { "Fn::GetAtt": [distributionID, "DomainName"] } },
+  });
+});
+
+await test("the hosted zone enables DNSSEC only after creating the active signing key", () => {
+  const template = Template.fromStack(createTasanStack());
+  const zoneID = template.getResourceId("AWS::Route53::HostedZone");
+  const signingKeyID = template.getResourceId("AWS::Route53::KeySigningKey", {
+    Properties: {
+      HostedZoneId: { Ref: zoneID },
+      KeyManagementServiceArn: dnssecKeyArn,
+      Status: "ACTIVE",
+    },
+  });
+
+  template.hasResource("AWS::Route53::DNSSEC", {
+    Properties: { HostedZoneId: { Ref: zoneID } },
+    DependsOn: Match.arrayWith([signingKeyID]),
+  });
 });
 
 await test("certificate covers only used names and restricts issuance to Amazon", () => {

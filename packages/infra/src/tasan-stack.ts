@@ -5,6 +5,7 @@ import {
   aws_cognito as cognito,
   aws_dynamodb as dynamodb,
   aws_iam as iam,
+  aws_kms as kms,
   aws_lambda as lambda,
   aws_lambda_nodejs as nodejs,
   aws_logs as logs,
@@ -29,6 +30,7 @@ const publicRootFiles = ["favicon.ico", "robots.txt"];
 
 type Props = StackProps & {
   certificateArn: string;
+  dnssecKeyArn: string;
 };
 
 export class TasanStack extends Stack {
@@ -38,6 +40,7 @@ export class TasanStack extends Stack {
   appClientID: string;
   appFunctionAssetPath: string;
   distributionID: string;
+  hostedZoneID: string;
 
   constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
@@ -382,12 +385,23 @@ export class TasanStack extends Stack {
       zoneName: "tasan.app",
     });
 
+    // The registrar publishes the parent DS record separately. Remove it and wait for its
+    // TTL before disabling signing or changing the active key without a rollover.
+    appHostedZone.enableDnssec({
+      kmsKey: kms.Key.fromKeyArn(this, "DnssecKey", props.dnssecKeyArn),
+      keySigningKeyName: "TasanAppKsk",
+    });
+
     const cloudFrontTarget = new r53targets.CloudFrontTarget(distribution);
     new route53.ARecord(this, "AppARecord", {
       zone: appHostedZone,
       target: route53.RecordTarget.fromAlias(cloudFrontTarget),
     });
     new route53.AaaaRecord(this, "AppAaaaRecord", {
+      zone: appHostedZone,
+      target: route53.RecordTarget.fromAlias(cloudFrontTarget),
+    });
+    new route53.HttpsRecord(this, "AppHttpsRecord", {
       zone: appHostedZone,
       target: route53.RecordTarget.fromAlias(cloudFrontTarget),
     });
@@ -416,6 +430,7 @@ export class TasanStack extends Stack {
     }
     this.appFunctionAssetPath = appFunctionAsset.assetPath;
     this.distributionID = distribution.distributionId;
+    this.hostedZoneID = appHostedZone.hostedZoneId;
 
     new CfnOutput(this, "LambdaFunctionUrl", { value: appFunctionUrl.url });
   }
