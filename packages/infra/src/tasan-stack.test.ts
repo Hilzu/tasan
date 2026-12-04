@@ -6,10 +6,14 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { CertificateStack } from "./certificate-stack.js";
 import { TasanStack } from "./tasan-stack.js";
 
+const certificateArn =
+  "arn:aws:acm:us-east-1:412381763181:certificate/1b29d847-154d-4114-b3bc-bf7814d7b24e";
+
 function createTasanStack(app = new App()) {
   return new TasanStack(app, "TasanStack", {
     env: { account: "412381763181", region: "eu-central-1" },
     crossRegionReferences: true,
+    certificateArn,
   });
 }
 
@@ -125,14 +129,15 @@ await test("certificate replacement retains the previous certificate and outputs
   template.hasOutput("AppCertificateArn", { Value: { Ref: certificateID } });
 });
 
-await test("both custom domains use the certificate ARN supplied at deploy time", () => {
+await test("both custom domains use the pinned certificate ARN", () => {
   const template = Template.fromStack(createTasanStack());
-  const arn = { Ref: "AppCertificateArn" };
   template.hasResourceProperties("AWS::Cognito::UserPoolDomain", {
-    CustomDomainConfig: { CertificateArn: arn },
+    CustomDomainConfig: { CertificateArn: certificateArn },
   });
   template.hasResourceProperties("AWS::CloudFront::Distribution", {
-    DistributionConfig: { ViewerCertificate: { AcmCertificateArn: arn } },
+    DistributionConfig: {
+      ViewerCertificate: { AcmCertificateArn: certificateArn },
+    },
   });
 });
 

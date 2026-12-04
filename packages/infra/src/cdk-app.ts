@@ -14,6 +14,9 @@ new CertificateStack(app, "CertificateStack", {
 const tasan = new TasanStack(app, "TasanStack", {
   env: { region: "eu-central-1", account: "412381763181" },
   crossRegionReferences: true,
+  // ACM renewal preserves the ARN. Change this only for a deliberate cutover.
+  certificateArn:
+    "arn:aws:acm:us-east-1:412381763181:certificate/01a97394-08fc-4c04-8dc4-87c41534db54",
 });
 
 new RegionalStack(app, "SingaporeStack", {
