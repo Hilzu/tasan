@@ -6,22 +6,11 @@ import { Match, Template } from "aws-cdk-lib/assertions";
 import { CertificateStack } from "./certificate-stack.js";
 import { TasanStack } from "./tasan-stack.js";
 
-function createStacks(app = new App()) {
-  const account = "412381763181";
-  const certificateStack = new CertificateStack(app, "CertificateStack", {
-    env: { account, region: "us-east-1" },
+function createTasanStack(app = new App()) {
+  return new TasanStack(app, "TasanStack", {
+    env: { account: "412381763181", region: "eu-central-1" },
     crossRegionReferences: true,
   });
-  const tasanStack = new TasanStack(app, "TasanStack", {
-    env: { account, region: "eu-central-1" },
-    crossRegionReferences: true,
-    certificate: certificateStack.certificate,
-  });
-  return { certificateStack, tasanStack };
-}
-
-function createTasanStack(app?: App) {
-  return createStacks(app).tasanStack;
 }
 
 await test("table and index use on-demand billing across all replicas", () => {
@@ -104,7 +93,9 @@ await test("app distribution only accepts TLS 1.3", () => {
 });
 
 await test("certificate covers only used names and restricts issuance to Amazon", () => {
-  const { certificateStack } = createStacks();
+  const certificateStack = new CertificateStack(new App(), "CertificateStack", {
+    env: { account: "412381763181", region: "us-east-1" },
+  });
   const template = Template.fromStack(certificateStack);
   template.hasResourceProperties("AWS::CertificateManager::Certificate", {
     DomainName: "tasan.app",
@@ -117,6 +108,31 @@ await test("certificate covers only used names and restricts issuance to Amazon"
   template.hasResourceProperties("AWS::Route53::RecordSet", {
     Type: "CAA",
     ResourceRecords: Match.arrayWith(['0 issue "amazon.com"']),
+  });
+});
+
+await test("certificate replacement retains the previous certificate and outputs the new ARN", () => {
+  const stack = new CertificateStack(new App(), "CertificateStack", {
+    env: { account: "412381763181", region: "us-east-1" },
+  });
+  const template = Template.fromStack(stack);
+  const [certificateID] = Object.keys(
+    template.findResources("AWS::CertificateManager::Certificate"),
+  );
+  template.hasResource("AWS::CertificateManager::Certificate", {
+    UpdateReplacePolicy: "Retain",
+  });
+  template.hasOutput("AppCertificateArn", { Value: { Ref: certificateID } });
+});
+
+await test("both custom domains use the certificate ARN supplied at deploy time", () => {
+  const template = Template.fromStack(createTasanStack());
+  const arn = { Ref: "AppCertificateArn" };
+  template.hasResourceProperties("AWS::Cognito::UserPoolDomain", {
+    CustomDomainConfig: { CertificateArn: arn },
+  });
+  template.hasResourceProperties("AWS::CloudFront::Distribution", {
+    DistributionConfig: { ViewerCertificate: { AcmCertificateArn: arn } },
   });
 });
 

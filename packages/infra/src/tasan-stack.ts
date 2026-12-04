@@ -1,4 +1,5 @@
 import {
+  aws_certificatemanager as acm,
   aws_cloudfront as cloudfront,
   aws_cloudfront_origins as origins,
   aws_cognito as cognito,
@@ -11,12 +12,12 @@ import {
   aws_route53_targets as r53targets,
   aws_s3 as s3,
   CfnOutput,
+  CfnParameter,
   Duration,
   RemovalPolicy,
   Stack,
   type StackProps,
 } from "aws-cdk-lib";
-import type { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import { OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import { Asset } from "aws-cdk-lib/aws-s3-assets";
 import type { Construct } from "constructs";
@@ -27,10 +28,6 @@ import { projectRoot, reactDomServerAlias } from "./react-dom-server-alias.js";
 
 const publicRootFiles = ["favicon.ico", "robots.txt"];
 
-type Props = StackProps & {
-  certificate: ICertificate;
-};
-
 export class TasanStack extends Stack {
   tableName: string;
   userPoolServerURL: string;
@@ -39,10 +36,18 @@ export class TasanStack extends Stack {
   appFunctionAssetPath: string;
   distributionID: string;
 
-  constructor(scope: Construct, id: string, props: Props) {
+  constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
-    const { certificate } = props;
+    const certificateArn = new CfnParameter(this, "AppCertificateArn", {
+      type: "String",
+      description: "Issued certificate ARN from CertificateStack in us-east-1",
+    });
+    const certificate = acm.Certificate.fromCertificateArn(
+      this,
+      "AppCertificate",
+      certificateArn.valueAsString,
+    );
 
     const userPool = new cognito.UserPool(this, "UserPool", {
       userPoolName: "TasanUserPool",

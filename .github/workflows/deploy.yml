@@ -65,6 +65,12 @@ jobs:
       - name: Synthesize infrastructure
         run: pnpm --filter @tasan/infra cdk:synth --lookups=false
 
+      - name: Deploy certificate infrastructure
+        id: certificate
+        run: |
+          certificate_arn="$(pnpm --filter @tasan/infra --silent deploy:certificate --app cdk.out --require-approval never --ci)"
+          echo "arn=$certificate_arn" >> "$GITHUB_OUTPUT"
+
       - name: Discover deployed resources
         run: bash scripts/resolve-deployment-resources.sh >> "$GITHUB_ENV"
 
@@ -77,7 +83,11 @@ jobs:
             --exclude "assets/*" --cache-control "public, max-age=1209600"
 
       - name: Deploy core infrastructure
-        run: pnpm --filter @tasan/infra exec cdk deploy --app cdk.out TasanStack --require-approval never --ci
+        env:
+          APP_CERTIFICATE_ARN: ${{ steps.certificate.outputs.arn }}
+        run: >-
+          pnpm --filter @tasan/infra exec cdk deploy --app cdk.out TasanStack
+          --parameters "TasanStack:AppCertificateArn=$APP_CERTIFICATE_ARN" --require-approval never --ci
 
       - name: Sync secrets to regional stacks
         shell: bash
@@ -97,7 +107,11 @@ jobs:
           fi
 
       - name: Deploy infrastructure
-        run: pnpm --filter @tasan/infra exec cdk deploy --app cdk.out --all --require-approval never --ci
+        env:
+          APP_CERTIFICATE_ARN: ${{ steps.certificate.outputs.arn }}
+        run: >-
+          pnpm --filter @tasan/infra exec cdk deploy --app cdk.out --all
+          --parameters "TasanStack:AppCertificateArn=$APP_CERTIFICATE_ARN" --require-approval never --ci
 
       - name: Refresh public root files
         run: |

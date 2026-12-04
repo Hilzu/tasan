@@ -7,16 +7,13 @@ import { TasanStack } from "./tasan-stack.js";
 
 const app = new cdk.App();
 
-const certificates = new CertificateStack(app, "CertificateStack", {
+new CertificateStack(app, "CertificateStack", {
   env: { region: "us-east-1", account: "412381763181" },
-  crossRegionReferences: true,
 });
 
 const tasan = new TasanStack(app, "TasanStack", {
   env: { region: "eu-central-1", account: "412381763181" },
   crossRegionReferences: true,
-
-  certificate: certificates.certificate,
 });
 
 new RegionalStack(app, "SingaporeStack", {
