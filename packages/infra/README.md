@@ -43,7 +43,7 @@ The deployment workflow copies every parameter under `/tasan-app/` from `eu-cent
 
 ## DNSSEC deployment
 
-The `.app` delegation signer (DS) record is managed at the registrar, not by CDK. Before publishing it, confirm Route 53 is signing, wait at least the zone's previous maximum TTL, and confirm a tested notification subscription to the `AlarmTopicArn` output of `DnssecAlarmsStack` in `us-east-1`. Follow the [Route 53 rollout guidance](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html) for monitoring and verifying the chain of trust.
+The `.app` delegation signer (DS) record is managed at the registrar, not by CDK. Before publishing it, confirm Route 53 is signing, wait at least the zone's previous maximum TTL, and confirm a tested notification subscription to the `DnssecAlarmTopicArn` output of `CertificateStack` in `us-east-1`. Follow the [Route 53 rollout guidance](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html) for monitoring and verifying the chain of trust.
 
 To roll back after publishing the DS record, [remove it at the registrar and wait out its TTL after removal propagates](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-disable.html) **before** reverting or disabling signing. Keep the KMS key enabled until the rollback is complete.
 

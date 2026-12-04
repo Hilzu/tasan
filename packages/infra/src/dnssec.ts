@@ -1,25 +1,50 @@
 import {
   aws_cloudwatch as cloudwatch,
   aws_cloudwatch_actions as actions,
+  aws_kms as kms,
+  aws_route53 as route53,
   aws_sns as sns,
-  CfnOutput,
   Duration,
-  Stack,
-  type StackProps,
+  RemovalPolicy,
 } from "aws-cdk-lib";
-import type { Construct } from "constructs";
+import { Construct } from "constructs";
 
-type Props = StackProps & {
-  hostedZoneID: string;
-};
+interface Props {
+  hostedZone: route53.IHostedZone;
+}
 
-// Route 53 publishes its DNSSEC metrics only in us-east-1, so the alarms can't live with the
-// hosted zone in TasanStack. A signing failure isn't visible to users until the existing
-// signatures expire, after which validating resolvers can't resolve the domain at all.
+// Route 53 requires the signing key in us-east-1 and publishes DNSSEC metrics only there, so
+// signing is managed from this region even though the hosted zone belongs to TasanStack.
 // https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html
-export class DnssecAlarmsStack extends Stack {
-  constructor(scope: Construct, id: string, props: Props) {
-    super(scope, id, props);
+export class Dnssec extends Construct {
+  alarmTopic: sns.ITopic;
+
+  constructor(scope: Construct, id: string, { hostedZone }: Props) {
+    super(scope, id);
+
+    const key = new kms.Key(this, "KeySigningKey", {
+      alias: "tasan-app-dnssec",
+      description: "Signs the tasan.app hosted zone's DNSSEC key-signing key",
+      keySpec: kms.KeySpec.ECC_NIST_P256,
+      keyUsage: kms.KeyUsage.SIGN_VERIFY,
+      // Losing the key while the parent zone still publishes its DS record would make the domain
+      // unresolvable for validating resolvers, so it must outlive the stack.
+      removalPolicy: RemovalPolicy.RETAIN,
+    });
+
+    // Also grants Route 53 use of the key for this hosted zone only.
+    const keySigningKey = new route53.KeySigningKey(this, "TasanAppKsk", {
+      hostedZone,
+      kmsKey: key,
+      keySigningKeyName: "TasanAppKsk",
+    });
+
+    // The registrar publishes the parent DS record separately. Remove it and wait for its
+    // TTL before disabling signing or changing the active key without a rollover.
+    const signing = new route53.CfnDNSSEC(this, "Signing", {
+      hostedZoneId: hostedZone.hostedZoneId,
+    });
+    signing.node.addDependency(keySigningKey);
 
     // Subscribe to the topic outside CDK so that no address is committed to the repository.
     const topic = new sns.Topic(this, "AlarmTopic", {
@@ -27,13 +52,15 @@ export class DnssecAlarmsStack extends Stack {
     });
     const topicAction = new actions.SnsAction(topic);
 
+    // A signing failure isn't visible to users until the existing signatures expire, after which
+    // validating resolvers can't resolve the domain at all.
     const alarm = (id: string, metricName: string, description: string) => {
       const created = new cloudwatch.Alarm(this, id, {
         alarmDescription: description,
         metric: new cloudwatch.Metric({
           namespace: "AWS/Route53",
           metricName,
-          dimensionsMap: { HostedZoneId: props.hostedZoneID },
+          dimensionsMap: { HostedZoneId: hostedZone.hostedZoneId },
           statistic: cloudwatch.Stats.SUM,
           // Route 53 publishes one sample every four hours for each of these metrics.
           period: Duration.hours(4),
@@ -60,6 +87,6 @@ export class DnssecAlarmsStack extends Stack {
       "A tasan.app key-signing key needs action, usually because its KMS key was disabled, deleted, or its key policy no longer allows Route 53. Restore the key or its policy in us-east-1.",
     );
 
-    new CfnOutput(this, "AlarmTopicArn", { value: topic.topicArn });
+    this.alarmTopic = topic;
   }
 }
