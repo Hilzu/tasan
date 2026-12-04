@@ -52,7 +52,7 @@ jobs:
         run: pnpm build
 
       - name: Install smoke test browser
-        run: pnpm --filter @tasan/e2e exec playwright install --with-deps chromium
+        run: pnpm --filter @tasan/e2e exec playwright install --with-deps --only-shell chromium
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v6.3.0
