@@ -27,6 +27,10 @@ import { projectRoot, reactDomServerAlias } from "./react-dom-server-alias.js";
 
 const publicRootFiles = ["favicon.ico", "robots.txt"];
 
+type Props = StackProps & {
+  certificateArn: string;
+};
+
 export class TasanStack extends Stack {
   tableName: string;
   userPoolServerURL: string;
@@ -35,14 +39,13 @@ export class TasanStack extends Stack {
   appFunctionAssetPath: string;
   distributionID: string;
 
-  constructor(scope: Construct, id: string, props: StackProps) {
+  constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    // TODO: Manage this certificate in the CDK in a separate us-east-1 stack
     const certificate = acm.Certificate.fromCertificateArn(
       this,
       "AppCertificate",
-      "arn:aws:acm:us-east-1:412381763181:certificate/a2c73df1-9752-4e36-8291-57a24c48b9f4",
+      props.certificateArn,
     );
 
     const userPool = new cognito.UserPool(this, "UserPool", {
@@ -241,6 +244,7 @@ export class TasanStack extends Stack {
           contentTypeOptions: { override: true },
           strictTransportSecurity: {
             accessControlMaxAge: Duration.days(365),
+            includeSubdomains: true,
             override: true,
           },
         },
@@ -309,6 +313,7 @@ export class TasanStack extends Stack {
     const distribution = new cloudfront.Distribution(this, "AppDistribution", {
       domainNames: ["tasan.app"],
       certificate,
+      minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_3_2025,
       defaultBehavior: {
         origin:
           origins.FunctionUrlOrigin.withOriginAccessControl(appFunctionUrl),
