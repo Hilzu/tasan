@@ -41,12 +41,6 @@ Manage later role changes through `access:diff` and `access:deploy` using SSO; t
 
 The deployment workflow copies every parameter under `/tasan-app/` from `eu-central-1` to `ap-southeast-1` and `us-east-2` after deploying `TasanStack` and before deploying regional app stacks. Parameters are read in paginated requests and written concurrently (up to 10 writes at a time), preserving their parameter types. The copy runs inside Lambda, so decrypted values do not pass through the GitHub runner. New source parameters are copied on the next deployment.
 
-## DNSSEC deployment
-
-The `.app` delegation signer (DS) record is managed at the registrar, not by CDK. Before publishing it, confirm Route 53 is signing, wait at least the zone's previous maximum TTL, and confirm a tested notification subscription to the `DnssecAlarmTopicArn` output of `CertificateStack` in `us-east-1`. Follow the [Route 53 rollout guidance](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-enable-signing.html) for monitoring and verifying the chain of trust.
-
-To roll back after publishing the DS record, [remove it at the registrar and wait out its TTL after removal propagates](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-configuring-dnssec-disable.html) **before** reverting or disabling signing. Keep the KMS key enabled until the rollback is complete.
-
 ## Commands
 
 - `pnpm build` — compile the CDK and runtime sources and bundle the edge function.
