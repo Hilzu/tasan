@@ -4,11 +4,11 @@ import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 
-import { CertificateStack } from "./certificate-stack.js";
+import { UsEast1Stack } from "./us-east-1-stack.js";
 
 const hostedZoneID = "Z09321561V60KK8BTT64E";
 const template = Template.fromStack(
-  new CertificateStack(new App(), "CertificateStack", {
+  new UsEast1Stack(new App(), "CertificateStack", {
     env: { account: "412381763181", region: "us-east-1" },
   }),
 );

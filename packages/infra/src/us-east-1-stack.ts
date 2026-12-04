@@ -12,7 +12,7 @@ import { Dnssec } from "./dnssec.js";
 
 // Holds the app domain's resources that AWS requires in us-east-1: the CloudFront and Cognito
 // certificate and DNSSEC signing. Keep the stack ID; CloudFormation stacks can't be renamed.
-export class CertificateStack extends Stack {
+export class UsEast1Stack extends Stack {
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 

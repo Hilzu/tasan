@@ -1,13 +1,13 @@
 import * as cdk from "aws-cdk-lib";
 
 import { AccessLogsStack } from "./access-logs-stack.js";
-import { CertificateStack } from "./certificate-stack.js";
 import { RegionalStack } from "./regional-stack.js";
 import { TasanStack } from "./tasan-stack.js";
+import { UsEast1Stack } from "./us-east-1-stack.js";
 
 const app = new cdk.App();
 
-new CertificateStack(app, "CertificateStack", {
+new UsEast1Stack(app, "CertificateStack", {
   env: { region: "us-east-1", account: "412381763181" },
 });
 
