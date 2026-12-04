@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { App } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 
-import { CertificateStack } from "./certificate-stack.js";
 import { TasanStack } from "./tasan-stack.js";
+import { UsEast1Stack } from "./us-east-1-stack.js";
 
 const certificateArn =
   "arn:aws:acm:us-east-1:412381763181:certificate/1b29d847-154d-4114-b3bc-bf7814d7b24e";
@@ -96,8 +96,31 @@ await test("app distribution only accepts TLS 1.3", () => {
   );
 });
 
+await test("the apex HTTPS record aliases the HTTP/3 CloudFront distribution", () => {
+  const template = Template.fromStack(createTasanStack());
+  const distributionID = template.getResourceId(
+    "AWS::CloudFront::Distribution",
+    {
+      Properties: {
+        DistributionConfig: {
+          Aliases: ["tasan.app"],
+          HttpVersion: "http2and3",
+        },
+      },
+    },
+  );
+  const zoneID = template.getResourceId("AWS::Route53::HostedZone");
+
+  template.hasResourceProperties("AWS::Route53::RecordSet", {
+    Name: "tasan.app.",
+    Type: "HTTPS",
+    HostedZoneId: { Ref: zoneID },
+    AliasTarget: { DNSName: { "Fn::GetAtt": [distributionID, "DomainName"] } },
+  });
+});
+
 await test("certificate covers only used names and restricts issuance to Amazon", () => {
-  const certificateStack = new CertificateStack(new App(), "CertificateStack", {
+  const certificateStack = new UsEast1Stack(new App(), "CertificateStack", {
     env: { account: "412381763181", region: "us-east-1" },
   });
   const template = Template.fromStack(certificateStack);
@@ -116,7 +139,7 @@ await test("certificate covers only used names and restricts issuance to Amazon"
 });
 
 await test("certificate replacement retains the previous certificate and outputs the new ARN", () => {
-  const stack = new CertificateStack(new App(), "CertificateStack", {
+  const stack = new UsEast1Stack(new App(), "CertificateStack", {
     env: { account: "412381763181", region: "us-east-1" },
   });
   const template = Template.fromStack(stack);
