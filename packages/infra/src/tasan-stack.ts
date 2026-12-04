@@ -1,5 +1,4 @@
 import {
-  aws_certificatemanager as acm,
   aws_cloudfront as cloudfront,
   aws_cloudfront_origins as origins,
   aws_cognito as cognito,
@@ -17,6 +16,7 @@ import {
   Stack,
   type StackProps,
 } from "aws-cdk-lib";
+import type { ICertificate } from "aws-cdk-lib/aws-certificatemanager";
 import { OutputFormat } from "aws-cdk-lib/aws-lambda-nodejs";
 import { Asset } from "aws-cdk-lib/aws-s3-assets";
 import type { Construct } from "constructs";
@@ -27,6 +27,10 @@ import { projectRoot, reactDomServerAlias } from "./react-dom-server-alias.js";
 
 const publicRootFiles = ["favicon.ico", "robots.txt"];
 
+type Props = StackProps & {
+  certificate: ICertificate;
+};
+
 export class TasanStack extends Stack {
   tableName: string;
   userPoolServerURL: string;
@@ -35,15 +39,10 @@ export class TasanStack extends Stack {
   appFunctionAssetPath: string;
   distributionID: string;
 
-  constructor(scope: Construct, id: string, props: StackProps) {
+  constructor(scope: Construct, id: string, props: Props) {
     super(scope, id, props);
 
-    // TODO: Manage this certificate in the CDK in a separate us-east-1 stack
-    const certificate = acm.Certificate.fromCertificateArn(
-      this,
-      "AppCertificate",
-      "arn:aws:acm:us-east-1:412381763181:certificate/a2c73df1-9752-4e36-8291-57a24c48b9f4",
-    );
+    const { certificate } = props;
 
     const userPool = new cognito.UserPool(this, "UserPool", {
       userPoolName: "TasanUserPool",
@@ -241,6 +240,7 @@ export class TasanStack extends Stack {
           contentTypeOptions: { override: true },
           strictTransportSecurity: {
             accessControlMaxAge: Duration.days(365),
+            includeSubdomains: true,
             override: true,
           },
         },
@@ -309,6 +309,7 @@ export class TasanStack extends Stack {
     const distribution = new cloudfront.Distribution(this, "AppDistribution", {
       domainNames: ["tasan.app"],
       certificate,
+      minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_3_2025,
       defaultBehavior: {
         origin:
           origins.FunctionUrlOrigin.withOriginAccessControl(appFunctionUrl),
