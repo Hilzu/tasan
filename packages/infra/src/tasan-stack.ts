@@ -391,10 +391,6 @@ export class TasanStack extends Stack {
       zone: appHostedZone,
       target: route53.RecordTarget.fromAlias(cloudFrontTarget),
     });
-    new route53.HttpsRecord(this, "AppHttpsRecord", {
-      zone: appHostedZone,
-      target: route53.RecordTarget.fromAlias(cloudFrontTarget),
-    });
 
     const userPoolDomainTarget = new r53targets.UserPoolDomainTarget(
       userPoolDomain,
