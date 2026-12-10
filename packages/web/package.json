@@ -24,15 +24,15 @@
     "build"
   ],
   "dependencies": {
-    "@aws-sdk/client-cognito-identity-provider": "^3.1173.0",
-    "@aws-sdk/client-ssm": "^3.1173.0",
-    "@react-router/node": "^8.5.2",
+    "@aws-sdk/client-cognito-identity-provider": "^3.1186.0",
+    "@aws-sdk/client-ssm": "^3.1186.0",
+    "@react-router/node": "^8.5.3",
     "@tasan/common": "workspace:*",
     "@tasan/data": "workspace:*",
     "classnames": "^2.5.1",
     "cldr-core": "^49.0.0",
-    "isbot": "^5.2.3",
-    "openid-client": "^6.9.0",
+    "isbot": "^5.2.5",
+    "openid-client": "^6.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "catalog:",
@@ -40,14 +40,14 @@
     "zod-form-data": "^3.0.4"
   },
   "devDependencies": {
-    "@react-router/dev": "^8.5.2",
+    "@react-router/dev": "^8.5.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "catalog:",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "catalog:",
-    "vite": "^8.3.8"
+    "vite": "^8.4.1"
   }
 }

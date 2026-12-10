@@ -30,10 +30,10 @@
     "typescript": "catalog:"
   },
   "dependencies": {
-    "@aws-sdk/client-ssm": "^3.1173.0",
+    "@aws-sdk/client-ssm": "^3.1186.0",
     "@tasan/common": "workspace:*",
     "@tasan/web": "workspace:*",
-    "aws-cdk-lib": "^2.277.0",
+    "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
     "react-router": "catalog:"
   }
