@@ -8,12 +8,15 @@ import {
 } from "aws-cdk-lib";
 import type { Construct } from "constructs";
 
-// CloudFront and Cognito custom domains require certificates in us-east-1.
-export class CertificateStack extends Stack {
+import { Dnssec } from "./dnssec.js";
+
+// Holds the app domain's resources that AWS requires in us-east-1: the CloudFront and Cognito
+// certificate and DNSSEC signing. Keep the stack ID; CloudFormation stacks can't be renamed.
+export class UsEast1Stack extends Stack {
   constructor(scope: Construct, id: string, props: StackProps) {
     super(scope, id, props);
 
-    // Certificate issuance uses the existing zone without a stack reference.
+    // Certificate issuance and DNSSEC use the existing zone without a stack reference.
     const appHostedZone = route53.HostedZone.fromHostedZoneAttributes(
       this,
       "AppHostedZone",
@@ -33,6 +36,11 @@ export class CertificateStack extends Stack {
 
     new CfnOutput(this, "AppCertificateArn", {
       value: certificate.certificateArn,
+    });
+
+    const dnssec = new Dnssec(this, "Dnssec", { hostedZone: appHostedZone });
+    new CfnOutput(this, "DnssecAlarmTopicArn", {
+      value: dnssec.alarmTopic.topicArn,
     });
   }
 }
