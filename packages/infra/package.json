@@ -22,18 +22,18 @@
     "node": "^24.22.3"
   },
   "devDependencies": {
-    "@types/aws-lambda": "^8.10.164",
+    "@types/aws-lambda": "^8.10.165",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
-    "aws-cdk": "^2.1149.0",
+    "aws-cdk": "^2.1150.0",
     "esbuild": "^0.28.2",
     "typescript": "catalog:"
   },
   "dependencies": {
-    "@aws-sdk/client-ssm": "^3.1173.0",
+    "@aws-sdk/client-ssm": "^3.1188.0",
     "@tasan/common": "workspace:*",
     "@tasan/web": "workspace:*",
-    "aws-cdk-lib": "^2.277.0",
+    "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1",
     "react-router": "catalog:"
   }
