@@ -96,6 +96,29 @@ await test("app distribution only accepts TLS 1.3", () => {
   );
 });
 
+await test("the apex HTTPS record aliases the HTTP/3 CloudFront distribution", () => {
+  const template = Template.fromStack(createTasanStack());
+  const distributionID = template.getResourceId(
+    "AWS::CloudFront::Distribution",
+    {
+      Properties: {
+        DistributionConfig: {
+          Aliases: ["tasan.app"],
+          HttpVersion: "http2and3",
+        },
+      },
+    },
+  );
+  const zoneID = template.getResourceId("AWS::Route53::HostedZone");
+
+  template.hasResourceProperties("AWS::Route53::RecordSet", {
+    Name: "tasan.app.",
+    Type: "HTTPS",
+    HostedZoneId: { Ref: zoneID },
+    AliasTarget: { DNSName: { "Fn::GetAtt": [distributionID, "DomainName"] } },
+  });
+});
+
 await test("certificate covers only used names and restricts issuance to Amazon", () => {
   const certificateStack = new CertificateStack(new App(), "CertificateStack", {
     env: { account: "412381763181", region: "us-east-1" },
