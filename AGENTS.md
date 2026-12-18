@@ -4,7 +4,7 @@ This file applies to the entire repository.
 
 ## Project overview
 
-Tasan is a pnpm workspace for a bill-splitting web application. It uses Node.js 24, TypeScript with ESM and strict type checking, React 19, React Router 8, Tailwind CSS 4, DynamoDB, and AWS CDK.
+Tasan is a pnpm workspace for a bill-splitting web application. It uses Node.js 26, TypeScript with ESM and strict type checking, React 19, React Router 8, Tailwind CSS 4, DynamoDB, and AWS CDK.
 
 Workspace packages:
 
