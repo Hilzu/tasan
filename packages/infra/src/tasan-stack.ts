@@ -130,7 +130,7 @@ export class TasanStack extends Stack {
 
     const appFunction = new nodejs.NodejsFunction(this, "AppFunction", {
       functionName: "TasanAppFn",
-      runtime: lambda.Runtime.NODEJS_24_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       // Rendering is CPU-bound, so duration falls roughly in proportion to memory up to the full
       // vCPU at 1769 MB, keeping the cost per request about flat. arm64 is as fast as x86_64 at
       // the same size and cheaper (measured with @tasan/benchmark). Keep in sync with RegionalStack.
@@ -146,7 +146,7 @@ export class TasanStack extends Stack {
         minify: true,
         sourceMap: true,
         sourcesContent: false,
-        target: "node24.22",
+        target: "node26.15",
         format: OutputFormat.ESM,
         // Lets esbuild drop React's development builds from the bundle.
         define: { "process.env.NODE_ENV": JSON.stringify("production") },
@@ -194,7 +194,7 @@ export class TasanStack extends Stack {
       "ParameterSyncFunction",
       {
         functionName: "TasanParameterSyncFn",
-        runtime: lambda.Runtime.NODEJS_24_X,
+        runtime: lambda.Runtime.NODEJS_26_X,
         architecture: lambda.Architecture.ARM_64,
         entry: "./src/parameter-sync/main.mts",
         timeout: Duration.seconds(30),
@@ -271,7 +271,7 @@ export class TasanStack extends Stack {
       "AppOriginRequestFunc",
       {
         functionName: "AppOriginRequestFn",
-        runtime: lambda.Runtime.NODEJS_24_X,
+        runtime: lambda.Runtime.NODEJS_26_X,
         memorySize: 256,
         handler: "main.handler",
         code: lambda.Code.fromAsset("./dist/app-origin-request/", {

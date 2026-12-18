@@ -49,6 +49,16 @@ const expense: NewExpense = {
   participants: new Map([[actorID, "10"]]),
 };
 const savedChanges: EditSplitExpense[] = [];
+const getExpense = mock.fn<typeof getSplitExpense>(() =>
+  Promise.resolve({
+    ...expense,
+    splitID,
+    createdBy: actorID,
+    createdAt: new Date(),
+    amount: M.create("10", "EUR"),
+    participants: new Map([[actorID, M.create("10", "EUR")]]),
+  }),
+);
 const persistenceMock = {
   cache: true,
   exports: {
@@ -57,25 +67,13 @@ const persistenceMock = {
     ExpenseNotFoundError: class ExpenseNotFoundError extends Error {},
     editSplitExpense: mock.fn<typeof editSplitExpense>(
       async (_splitID, _expenseID, _actorID, _operation, prepare) => {
-        const current = await persistenceMock.exports.getSplitExpense(
-          _splitID,
-          _expenseID,
-        );
+        const current = await getExpense(_splitID, _expenseID);
         assert.ok(current);
         savedChanges.push(await prepare(current));
         return { id: _expenseID };
       },
     ),
-    getSplitExpense: mock.fn<typeof getSplitExpense>(() =>
-      Promise.resolve({
-        ...expense,
-        splitID,
-        createdBy: actorID,
-        createdAt: new Date(),
-        amount: M.create("10", "EUR"),
-        participants: new Map([[actorID, M.create("10", "EUR")]]),
-      }),
-    ),
+    getSplitExpense: getExpense,
     findExpenseRevisions: mock.fn<typeof findExpenseRevisions>(() =>
       Promise.resolve([]),
     ),

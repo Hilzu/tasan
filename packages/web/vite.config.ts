@@ -12,7 +12,7 @@ export default defineConfig(({ command, isSsrBuild }) => ({
   },
   build: {
     target:
-      isSsrBuild ? "node24.22" : (
+      isSsrBuild ? "node26.15" : (
         ["chrome109", "edge131", "firefox128", "safari15"]
       ),
   },
